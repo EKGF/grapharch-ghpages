@@ -1,0 +1,33 @@
+name: Move the major tag
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  move:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Point v<major> at this release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'Release tag %s is not vMAJOR.MINOR.PATCH\n' "$TAG" >&2
+            exit 1
+          fi
+          major="v${BASH_REMATCH[1]}"
+          if ! git tag -f "$major" HEAD; then
+            printf 'Could not tag %s\n' "$major" >&2
+            exit 1
+          fi
+          if ! git push --force origin "refs/tags/$major"; then
+            printf 'Could not push %s\n' "$major" >&2
+            exit 1
+          fi
+          printf '%s now points at %s (%s)\n' "$major" "$TAG" "$(git rev-parse HEAD)"

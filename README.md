@@ -83,7 +83,7 @@ never deploy.
 
 ## Versions
 
-`v0` moves to each new release of this action. Pin an exact tag such as
+`v0` moves to each new release of this action automatically. Pin an exact tag such as
 `v0.0.1` to freeze the action itself; the GraphArch generator it installs is
 always the latest verified release.
 
