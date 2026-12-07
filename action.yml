@@ -26,7 +26,7 @@ inputs:
     description: Deploy to GitHub Pages on a push, scheduled or manual run of the default branch of a public repository; false only uploads the Pages artifact
     default: 'true'
   uml-renderer:
-    description: Install Java and the local PlantUML renderer for OWL class diagrams
+    description: Install Java and PlantUML for authored PlantUML diagrams; OWL class neighborhood diagrams use the native Rust renderer and need neither, so set false when the sources contain no PlantUML
     default: 'true'
   java-home:
     description: Absolute path of a preinstalled Java runtime instead of downloading Temurin 21
