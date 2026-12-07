@@ -19,9 +19,6 @@ jobs:
         with:
           source: test/fixture
           source-kind: directory
-          definitions: test/fixture/project.ttl
-          project: urn:specification:project
-          target: urn:specification:target
           deploy: 'false'
       - name: Check the action outputs
         env:
