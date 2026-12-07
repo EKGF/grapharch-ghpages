@@ -63,7 +63,7 @@ never deploy.
 | `definitions` | | External publication definitions, with `project` and `target` |
 | `project` | | Project IRI in `definitions` |
 | `target` | | Target IRI in `definitions` |
-| `edition` | | Edition of this build; required when a target renders a PDF |
+| `edition` | derived | Edition for PDF targets: `default` on the default branch, `pr-<number>` for pull requests, the version for `v*` tags, otherwise the branch slug |
 | `output` | `build/docs` | Output root directory |
 | `include-kg` | `true` | Publish the documentation knowledge graph as `documentation.nq` |
 | `deploy` | `true` | `false` uploads the Pages artifact without deploying |
