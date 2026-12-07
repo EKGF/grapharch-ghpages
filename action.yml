@@ -1,0 +1,129 @@
+name: grapharch-ghpages
+description: Build documentation with the latest verified GraphArch release and publish it to GitHub Pages
+inputs:
+  source:
+    description: Source directory containing the documentation sources
+    default: .
+  source-kind:
+    description: directory or checkout (records Git provenance from a local checkout)
+    default: checkout
+  definitions:
+    description: Optional external publication definitions (supply with project and target)
+  project:
+    description: Optional project IRI for external definitions
+  target:
+    description: Optional target IRI for external definitions
+  edition:
+    description: Edition of this build, required when a target renders a PDF
+    required: false
+  output:
+    description: Output root directory
+    default: build/docs
+  include-kg:
+    description: Add the documentation knowledge graph to the site as documentation.nq
+    default: 'true'
+  deploy:
+    description: Deploy to GitHub Pages on a push, scheduled or manual run of the default branch of a public repository; false only uploads the Pages artifact
+    default: 'true'
+  uml-renderer:
+    description: Install Java and the local PlantUML renderer for OWL class diagrams
+    default: 'true'
+  java-home:
+    description: Absolute path of a preinstalled Java runtime instead of downloading Temurin 21
+    required: false
+outputs:
+  page-url:
+    description: GitHub Pages URL, empty when the run did not deploy
+    value: ${{ steps.deployment.outputs.page_url }}
+  publication-path:
+    description: Absolute path of the generated website
+    value: ${{ steps.grapharch.outputs.publication-path }}
+  pdf-path:
+    description: Absolute path of the collection PDF, empty when the publication has none
+    value: ${{ steps.grapharch.outputs.pdf-path }}
+  kg-path:
+    description: Absolute path of the documentation knowledge graph archive
+    value: ${{ steps.grapharch.outputs.kg-path }}
+  version:
+    description: GraphArch version used for the build
+    value: ${{ steps.grapharch.outputs.version }}
+  revision:
+    description: Source commit of the GraphArch release used for the build
+    value: ${{ steps.grapharch.outputs.revision }}
+branding:
+  icon: book-open
+  color: blue
+runs:
+  using: composite
+  steps:
+    - name: Decide whether this run deploys
+      id: destination
+      shell: python
+      env:
+        GH_TOKEN: ${{ github.token }}
+        DEPLOY: ${{ inputs.deploy }}
+      run: |
+        import json
+        import os
+        import subprocess
+
+        if os.environ['DEPLOY'] not in ('true', 'false'):
+            raise ValueError('deploy must be true or false')
+        event = os.environ['GITHUB_EVENT_NAME']
+        publish = False
+        if os.environ['DEPLOY'] == 'true' and event in ('push', 'schedule', 'workflow_dispatch'):
+            repository = json.loads(subprocess.check_output(
+                ['gh', 'api', 'repos/' + os.environ['GITHUB_REPOSITORY']], text=True,
+            ))
+            publish = (repository['visibility'] == 'public'
+                       and os.environ['GITHUB_REF'] == 'refs/heads/' + repository['default_branch'])
+        print('Deploying to GitHub Pages' if publish else 'Building the Pages artifact without deploying')
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            output.write(f"publish={'true' if publish else 'false'}\n")
+    - name: Build with GraphArch
+      id: grapharch
+      uses: EKGF/grapharch/.github/actions/grapharch@latest
+      with:
+        source: ${{ inputs.source }}
+        source-kind: ${{ inputs.source-kind }}
+        definitions: ${{ inputs.definitions }}
+        project: ${{ inputs.project }}
+        target: ${{ inputs.target }}
+        edition: ${{ inputs.edition }}
+        output: ${{ inputs.output }}
+        uml-renderer: ${{ inputs.uml-renderer }}
+        java-home: ${{ inputs.java-home }}
+    - name: Stage the website and optional knowledge graph
+      id: stage
+      shell: python
+      env:
+        PUBLICATION_PATH: ${{ steps.grapharch.outputs.publication-path }}
+        KG_PATH: ${{ steps.grapharch.outputs.kg-path }}
+        INCLUDE_KG: ${{ inputs.include-kg }}
+      run: |
+        import os
+        from pathlib import Path
+        import shutil
+
+        if os.environ['INCLUDE_KG'] not in ('true', 'false'):
+            raise ValueError('include-kg must be true or false')
+        site = Path(os.environ['PUBLICATION_PATH'])
+        if not (site / 'index.html').is_file():
+            raise FileNotFoundError('GraphArch did not produce a website index')
+        destination = Path(os.environ['RUNNER_TEMP']) / 'grapharch-pages'
+        shutil.copytree(site, destination)
+        if os.environ['INCLUDE_KG'] == 'true':
+            archive = destination / 'documentation.nq'
+            if archive.exists():
+                raise ValueError('Publication already contains documentation.nq; refusing to replace it')
+            shutil.copyfile(os.environ['KG_PATH'], archive)
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            output.write(f'path={destination}\n')
+    - name: Upload the Pages artifact
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: ${{ steps.stage.outputs.path }}
+    - name: Deploy to GitHub Pages
+      id: deployment
+      if: steps.destination.outputs.publish == 'true'
+      uses: actions/deploy-pages@v5

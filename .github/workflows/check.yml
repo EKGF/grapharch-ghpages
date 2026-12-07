@@ -1,0 +1,52 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the fixture without deploying
+        id: docs
+        uses: ./
+        with:
+          source: test/fixture
+          source-kind: directory
+          definitions: test/fixture/project.ttl
+          project: urn:mixed:project
+          target: urn:mixed:website
+          deploy: 'false'
+      - name: Check the action outputs
+        env:
+          PUBLICATION_PATH: ${{ steps.docs.outputs.publication-path }}
+          KG_PATH: ${{ steps.docs.outputs.kg-path }}
+          VERSION: ${{ steps.docs.outputs.version }}
+          REVISION: ${{ steps.docs.outputs.revision }}
+          PAGE_URL: ${{ steps.docs.outputs.page-url }}
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import re
+
+          if not (Path(os.environ['PUBLICATION_PATH']) / 'index.html').is_file():
+              raise FileNotFoundError('website index missing')
+          if not Path(os.environ['KG_PATH']).is_file():
+              raise FileNotFoundError('knowledge graph archive missing')
+          if not re.fullmatch(r'\d+\.\d+\.\d+', os.environ['VERSION']):
+              raise ValueError('version output is not MAJOR.MINOR.PATCH')
+          if not re.fullmatch(r'[0-9a-f]{40}', os.environ['REVISION']):
+              raise ValueError('revision output is not a commit SHA')
+          if os.environ['PAGE_URL']:
+              raise ValueError('deploy: false must not deploy')
+          staged = Path(os.environ['RUNNER_TEMP']) / 'grapharch-pages'
+          if not (staged / 'documentation.nq').is_file():
+              raise FileNotFoundError('staged site lacks documentation.nq')
+          print(f"GraphArch {os.environ['VERSION']} built the fixture")
