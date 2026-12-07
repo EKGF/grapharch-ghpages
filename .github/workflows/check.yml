@@ -20,8 +20,8 @@ jobs:
           source: test/fixture
           source-kind: directory
           definitions: test/fixture/project.ttl
-          project: urn:mixed:project
-          target: urn:mixed:website
+          project: urn:specification:project
+          target: urn:specification:target
           deploy: 'false'
       - name: Check the action outputs
         env:
