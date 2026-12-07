@@ -67,8 +67,14 @@ never deploy.
 | `output` | `build/docs` | Output root directory |
 | `include-kg` | `true` | Publish the documentation knowledge graph as `documentation.nq` |
 | `deploy` | `true` | `false` uploads the Pages artifact without deploying |
-| `uml-renderer` | `true` | Install Java and PlantUML for OWL class diagrams |
+| `uml-renderer` | `true` | Install Java and PlantUML for authored PlantUML diagrams; set `false` when your sources contain none |
 | `java-home` | | Preinstalled Java runtime to use instead of Temurin 21 |
+
+OWL class neighborhood diagrams need no Java or PlantUML: GraphArch draws
+them with the native Rust renderer from
+[owl-uml-class-diagram](https://github.com/EKGF/owl-uml-class-diagram). Java and
+PlantUML are only for diagrams you author in PlantUML. See
+[OWL class diagrams](https://ekgf.github.io/grapharch/features/owl-class-diagrams/).
 
 ## Outputs
 
