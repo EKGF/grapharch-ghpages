@@ -14,7 +14,7 @@ inputs:
   target:
     description: Optional target IRI for external definitions
   edition:
-    description: Edition of this build, required when a target renders a PDF
+    description: Edition of this build for PDF targets; derived from the run when empty (default, pr-<number>, the release version or the branch slug)
     required: false
   output:
     description: Output root directory
@@ -62,24 +62,41 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         DEPLOY: ${{ inputs.deploy }}
+        EDITION: ${{ inputs.edition }}
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
       run: |
         import json
         import os
+        import re
         import subprocess
 
         if os.environ['DEPLOY'] not in ('true', 'false'):
             raise ValueError('deploy must be true or false')
         event = os.environ['GITHUB_EVENT_NAME']
-        publish = False
-        if os.environ['DEPLOY'] == 'true' and event in ('push', 'schedule', 'workflow_dispatch'):
-            repository = json.loads(subprocess.check_output(
-                ['gh', 'api', 'repos/' + os.environ['GITHUB_REPOSITORY']], text=True,
-            ))
-            publish = (repository['visibility'] == 'public'
-                       and os.environ['GITHUB_REF'] == 'refs/heads/' + repository['default_branch'])
+        ref = os.environ['GITHUB_REF']
+        repository = json.loads(subprocess.check_output(
+            ['gh', 'api', 'repos/' + os.environ['GITHUB_REPOSITORY']], text=True,
+        ))
+        default_ref = 'refs/heads/' + repository['default_branch']
+        publish = (os.environ['DEPLOY'] == 'true'
+                   and event in ('push', 'schedule', 'workflow_dispatch')
+                   and repository['visibility'] == 'public' and ref == default_ref)
+        edition = os.environ['EDITION']
+        if not edition:
+            if os.environ['PULL_REQUEST']:
+                edition = 'pr-' + os.environ['PULL_REQUEST']
+            elif ref == default_ref:
+                edition = 'default'
+            elif re.fullmatch(r'refs/tags/v\d+\.\d+\.\d+', ref):
+                edition = ref.removeprefix('refs/tags/v')
+            else:
+                edition = re.sub(r'[^a-z0-9]+', '-', os.environ['GITHUB_REF_NAME'].lower()).strip('-')
+        if not edition:
+            raise ValueError('cannot derive an edition from this run; set the edition input')
         print('Deploying to GitHub Pages' if publish else 'Building the Pages artifact without deploying')
+        print(f'Edition: {edition}')
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
-            output.write(f"publish={'true' if publish else 'false'}\n")
+            output.write(f"publish={'true' if publish else 'false'}\nedition={edition}\n")
     - name: Build with GraphArch
       id: grapharch
       uses: EKGF/grapharch/.github/actions/grapharch@latest
@@ -89,7 +106,7 @@ runs:
         definitions: ${{ inputs.definitions }}
         project: ${{ inputs.project }}
         target: ${{ inputs.target }}
-        edition: ${{ inputs.edition }}
+        edition: ${{ steps.destination.outputs.edition }}
         output: ${{ inputs.output }}
         uml-renderer: ${{ inputs.uml-renderer }}
         java-home: ${{ inputs.java-home }}
