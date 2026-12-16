@@ -2,7 +2,7 @@
 
 [![Check](https://github.com/EKGF/grapharch-ghpages/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/EKGF/grapharch-ghpages/actions/workflows/check.yml)
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-grapharch--ghpages-2563eb?logo=github)](https://github.com/marketplace/actions/grapharch-ghpages)
-[![GraphArch](https://img.shields.io/badge/GraphArch-2563eb)](https://ekgf.github.io/grapharch/)
+[![GraphArch](https://img.shields.io/badge/GraphArch-2563eb)](https://ekgf.org/grapharch/)
 [![License](https://img.shields.io/github/license/EKGF/grapharch-ghpages)](LICENSE)
 
 Build documentation from your ontologies, shapes, Markdown and other RDF with
@@ -74,7 +74,7 @@ OWL class neighborhood diagrams need no Java or PlantUML: GraphArch draws
 them with the native Rust renderer from
 [owl-uml-class-diagram](https://github.com/EKGF/owl-uml-class-diagram). Java and
 PlantUML are only for diagrams you author in PlantUML. See
-[OWL class diagrams](https://ekgf.github.io/grapharch/features/owl-class-diagrams/).
+[OWL class diagrams](https://ekgf.org/grapharch/features/owl-class-diagrams/).
 
 ## Outputs
 
@@ -95,10 +95,10 @@ always the latest verified release.
 
 ## More
 
-- [GitHub Actions guide](https://ekgf.github.io/grapharch/usage/github-actions/):
+- [GitHub Actions guide](https://ekgf.org/grapharch/usage/github-actions/):
   building without deploying, reusable workflows, and runners without network
   access to Temurin downloads.
-- [Getting started](https://ekgf.github.io/grapharch/usage/getting-started/):
+- [Getting started](https://ekgf.org/grapharch/usage/getting-started/):
   install GraphArch locally and build the same site on your machine.
 
 ## License
