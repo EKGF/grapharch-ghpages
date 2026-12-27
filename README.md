@@ -45,9 +45,11 @@ jobs:
         id: docs
 ```
 
-GraphArch finds the project and target from the publication hints in your
-repository's RDF. To use separate publication definitions, set `definitions`,
-`project` and `target` together.
+The action runs [`grapharch build`](https://ekgf.org/grapharch/usage/getting-started/),
+which finds everything it needs in your repository. Without any configuration
+you get a website with sensible defaults. Configuration that GraphArch finds in
+your RDF, such as a project with its own targets, takes precedence. A build
+that publishes several specifications and no website needs `target`.
 
 The action deploys only on a push, scheduled or manual run of the default
 branch of a public repository. Other runs, such as pull requests, build the
@@ -58,14 +60,10 @@ never deploy.
 
 | Input | Default | Description |
 |---|---|---|
-| `source` | `.` | Directory containing the documentation sources |
-| `source-kind` | `checkout` | `checkout` records Git provenance from the local checkout; `directory` collects a plain directory |
-| `definitions` | | External publication definitions, with `project` and `target` |
-| `project` | | Project IRI in `definitions` |
-| `target` | | Target IRI in `definitions` |
-| `edition` | derived | Edition for PDF targets: `default` on the default branch, `pr-<number>` for pull requests, the version for `v*` tags, otherwise the branch slug |
+| `source` | `.` | Directory to build; everything else is found in it |
+| `target` | | IRI of the one target to publish |
 | `output` | `build/docs` | Output root directory |
-| `include-kg` | `true` | Publish the documentation knowledge graph as `documentation.nq` |
+| `include-kg` | `true` | Publish the documentation knowledge graph as `documentation.nq`, unless the website has that file already |
 | `deploy` | `true` | `false` uploads the Pages artifact without deploying |
 | `uml-renderer` | `true` | Install Java and PlantUML for authored PlantUML diagrams; set `false` when your sources contain none |
 | `java-home` | | Preinstalled Java runtime to use instead of Temurin 21 |
@@ -81,8 +79,8 @@ PlantUML are only for diagrams you author in PlantUML. See
 | Output | Description |
 |---|---|
 | `page-url` | GitHub Pages URL; empty when the run did not deploy |
-| `publication-path` | Absolute path of the generated website |
-| `pdf-path` | Absolute path of the collection PDF; empty when there is none |
+| `publication-path` | Absolute path of the generated website, or of the only specification of a build without a website |
+| `pdf-path` | Absolute path of the PDF of that publication; empty when it has none |
 | `kg-path` | Absolute path of the documentation knowledge graph archive |
 | `version` | GraphArch version used for the build |
 | `revision` | Source commit of that GraphArch release |
