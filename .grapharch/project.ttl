@@ -1,5 +1,0 @@
-@prefix ga: <https://ekgf.org/ontology/grapharch#> .
-
-# The test fixture is sample input for CI, not documentation of this action.
-<urn:grapharch-ghpages:overlay> a ga:SiteOverlay ;
-    ga:excludeSourcePath "test" .
